@@ -1,0 +1,6 @@
+{
+  "name": "Shashwat Lock Screen",
+  "description": "Ultra-lightweight 60fps Android lock screen blending iOS 18 depth, One UI 7 motion, and Pixel glance widgets with 5 designer clocks, 10-photo slideshow, auto accent extraction, mini widgets, charging pulse, and customizable shortcuts. Developed & Coded by Shashwat Mishra.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

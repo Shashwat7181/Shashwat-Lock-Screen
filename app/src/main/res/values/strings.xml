@@ -1,0 +1,124 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Developed & Coded by Shashwat Mishra -->
+<resources>
+    <string name="app_name">Shashwat Lock Screen</string>
+    <string name="developer_name">Shashwat Mishra</string>
+    <string name="developer_credit_title">Developed &amp; Coded by Shashwat Mishra</string>
+    <string name="developer_credit_subtitle">v1.0 Pro • Built with Kotlin &amp; Jetpack Compose</string>
+    <string name="app_tagline">iOS depth • One UI motion • Pixel glance</string>
+
+    <string name="action_preview_live">Preview Lock</string>
+    <string name="action_add_wallpapers">Add Photos (Max 10)</string>
+    <string name="action_next_wallpaper">Next Photo</string>
+    <string name="action_clear_wallpapers">Reset Default</string>
+    <string name="action_grant">Grant</string>
+    <string name="action_edit">Edit</string>
+    <string name="action_save">Save</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_pick_date">Pick Date</string>
+
+    <string name="badge_granted">Granted</string>
+    <string name="badge_active">Active</string>
+    <string name="badge_standby">Standby</string>
+    <string name="badge_auto_tint">Auto Tint</string>
+
+    <string name="section_permissions">System Permissions</string>
+    <string name="section_wallpaper">Wallpaper &amp; Slideshow</string>
+    <string name="section_clock_style">Clock Style (5 Designer Styles)</string>
+    <string name="section_widgets">Lock Screen Mini-Widgets</string>
+    <string name="section_shortcuts">Bottom Corner Shortcuts</string>
+    <string name="section_preview">Live Preview</string>
+    <string name="section_about">About Developer</string>
+
+    <string name="master_toggle_title">Enable Lock Screen</string>
+    <string name="master_toggle_on_desc">Pre-warming active on screen-off for zero-flash wake</string>
+    <string name="master_toggle_off_desc">Tap to activate guardian service and instant wake</string>
+
+    <string name="perm_overlay_title">Display Over Other Apps</string>
+    <string name="perm_overlay_desc">Allows instant lock screen presentation when waking</string>
+    <string name="perm_battery_title">Battery Unrestricted</string>
+    <string name="perm_battery_desc">Prevents Android from pausing the wake listener</string>
+
+    <string name="wallpaper_default_label">Default Glacier Horizon</string>
+    <string name="wallpaper_slideshow_auto">Rotate wallpaper on every wake</string>
+    <string name="wallpaper_slideshow_auto_desc">Cycles smoothly through your saved 720p RGB_565 gallery</string>
+    <string name="wallpaper_auto_accent">Auto Accent Color Extraction</string>
+    <string name="wallpaper_auto_accent_desc">Matches clock numerals and widget rings to wallpaper</string>
+    <string name="dimness_label">Wallpaper Dimness</string>
+    <string name="vignette_label">Top &amp; Bottom Vignette</string>
+
+    <string name="clock_ios_title">iOS Bold Editorial</string>
+    <string name="clock_ios_desc">82sp bold numerals with tight editorial tracking</string>
+    <string name="clock_pixel_title">Pixel Ultra-Light Thin</string>
+    <string name="clock_pixel_desc">78sp ultra-light centered tabular numerals</string>
+    <string name="clock_oneui_title">One UI Modern Stack</string>
+    <string name="clock_oneui_desc">Stacked bold hours over accent-colored minutes</string>
+    <string name="clock_nothing_title">Nothing Dotted Matrix</string>
+    <string name="clock_nothing_desc">Crisp geometric dotted matrix digital display</string>
+    <string name="clock_glass_title">Frosted Glass Capsule</string>
+    <string name="clock_glass_desc">Hairline glass card with date and battery ring</string>
+
+    <string name="widget_battery_title">Battery &amp; Temp Ring</string>
+    <string name="widget_battery_desc">Circular live % ring and battery temperature (°C)</string>
+    <string name="widget_countdown_title">Next Alarm / Countdown</string>
+    <string name="widget_countdown_desc">Shows system alarm or custom event days remaining</string>
+    <string name="widget_signature_title">Lock Note / Signature</string>
+    <string name="widget_signature_desc">Owner name, emergency contact, or daily quote</string>
+    <string name="widget_countdown_dialog_title">Edit Event Countdown</string>
+    <string name="widget_countdown_label_hint">Event name (e.g., Final Exam, Trip)</string>
+    <string name="widget_note_dialog_title">Edit Lock Screen Note</string>
+    <string name="widget_note_hint">Owner name, contact, or quote</string>
+
+    <string name="shortcut_left_label">Left Corner</string>
+    <string name="shortcut_right_label">Right Corner</string>
+    <string name="shortcut_flashlight">Flashlight</string>
+    <string name="shortcut_camera">Camera</string>
+    <string name="shortcut_calculator">Calculator</string>
+    <string name="shortcut_qr">QR Scanner</string>
+    <string name="shortcut_none">None</string>
+
+    <string name="lock_swipe_hint">Swipe up to unlock</string>
+    <string name="lock_cd_flashlight">Toggle flashlight</string>
+    <string name="lock_cd_camera">Open camera</string>
+    <string name="lock_cd_calculator">Open calculator</string>
+    <string name="lock_cd_qr">Open QR scanner</string>
+    <string name="lock_cd_play_pause">Play or pause media</string>
+    <string name="lock_cd_next_track">Skip to next track</string>
+    <string name="lock_cd_preview_phone">Interactive mini lock screen preview. Tap to open full-screen preview.</string>
+    <string name="lock_flash_unavailable">Flashlight unavailable on this device</string>
+    <string name="lock_camera_unavailable">No camera app found</string>
+    <string name="lock_calculator_unavailable">No calculator app found</string>
+    <string name="lock_qr_unavailable">No QR scanner app found</string>
+    <string name="lock_now_playing">Now Playing</string>
+    <string name="lock_fast_charging">Fast Charging</string>
+    <string name="lock_charging">Charging</string>
+    <string name="lock_tap_to_preview">Tap to preview full screen</string>
+
+    <string name="notification_channel_name">Lock Screen Guardian</string>
+    <string name="notification_channel_desc">Silent low-priority service keeping your lock screen ready on wake</string>
+    <string name="notification_title">Shashwat Lock Screen active</string>
+    <string name="notification_text">Ready for instant wake • Tap to configure</string>
+
+    <string name="wallpaper_saved_single">Added 1 photo (720p RGB_565)</string>
+    <string name="wallpaper_saved_plural">Added %1$d photos (720p RGB_565)</string>
+    <string name="wallpaper_limit_msg">Slideshow supports up to 10 photos</string>
+    <string name="wallpaper_error_msg">Could not load selected image</string>
+    <string name="wallpaper_reset_msg">Default wallpaper restored</string>
+    <string name="notif_denied_hint">Enable notifications so Android keeps the wake service visible</string>
+
+    <string name="section_glance">Glance Lock Stories (Live)</string>
+    <string name="glance_toggle_title">Samsung-style Glance Stories</string>
+    <string name="glance_toggle_desc">Swipe left on lock screen for real live news, science &amp; history stories</string>
+    <string name="glance_refresh">Refresh Live</string>
+    <string name="glance_read_story">Read Full Story</string>
+    <string name="glance_swipe_hint">Stories</string>
+    <string name="glance_empty_offline">Connect to the internet to load real live Glance stories.</string>
+    <string name="glance_loading">Fetching live stories…</string>
+    <string name="glance_category_all">All</string>
+    <string name="glance_category_news">World News</string>
+    <string name="glance_category_science">Science</string>
+    <string name="glance_category_trending">Trending</string>
+    <string name="glance_category_history">On This Day</string>
+    <string name="glance_retry">Retry</string>
+    <string name="glance_open_error">Could not open article link</string>
+</resources>
