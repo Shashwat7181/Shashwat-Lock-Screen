@@ -127,4 +127,10 @@
     <string name="glance_cd_share">Share story</string>
     <string name="glance_next_hint">Swipe left for next</string>
     <string name="glance_liked_saved">Saved to favorites</string>
+    <string name="glance_carousel_title">GLANCE</string>
+    <string name="glance_carousel_read">Read Story</string>
+    <string name="glance_cd_refresh">Refresh daily Glance stories</string>
+    <string name="glance_cd_open_article">Open full article</string>
+    <string name="glance_carousel_empty_title">Daily stories unavailable</string>
+    <string name="glance_carousel_empty_desc">Connect to refresh live headlines</string>
 </resources>

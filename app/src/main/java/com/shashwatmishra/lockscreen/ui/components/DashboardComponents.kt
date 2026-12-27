@@ -59,6 +59,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.shashwatmishra.lockscreen.R
+import com.shashwatmishra.lockscreen.model.GlanceStory
 import com.shashwatmishra.lockscreen.model.LockScreenConfig
 import com.shashwatmishra.lockscreen.model.LockStatusSnapshot
 import com.shashwatmishra.lockscreen.model.QuickAction
@@ -284,7 +285,8 @@ fun InteractiveMiniPhonePreview(
     status: LockStatusSnapshot,
     accentColor: Color,
     onOpenPreview: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    previewStory: GlanceStory? = null
 ) {
     val previewCd = stringResource(R.string.lock_cd_preview_phone)
     Column(
@@ -365,6 +367,14 @@ fun InteractiveMiniPhonePreview(
                         chargingPulseFraction = 0.7f,
                         forceShowChargingPreview = status.isCharging
                     )
+
+                    if (config.glanceStoriesEnabled) {
+                        Spacer(modifier = Modifier.height(10.dp))
+                        MiniGlanceWidgetCard(
+                            story = previewStory,
+                            accentColor = accentColor
+                        )
+                    }
 
                     Spacer(modifier = Modifier.weight(1f))
 

@@ -125,7 +125,7 @@ import com.shashwatmishra.lockscreen.model.StoryCategory
 import com.shashwatmishra.lockscreen.ui.components.FlagshipClockSection
 import com.shashwatmishra.lockscreen.ui.components.GlanceEdgeRibbonHandle
 import com.shashwatmishra.lockscreen.ui.components.GlanceStoryFullPage
-import com.shashwatmishra.lockscreen.ui.components.GlanceStoryPeekPill
+import com.shashwatmishra.lockscreen.ui.components.GlanceWidgetStoryCarousel
 import com.shashwatmishra.lockscreen.ui.components.LockWallpaperBackdrop
 import com.shashwatmishra.lockscreen.ui.theme.AmberTorch
 import com.shashwatmishra.lockscreen.ui.theme.GlacierCyan
@@ -259,6 +259,7 @@ class LockScreenActivity : ComponentActivity() {
                     status = status,
                     accentColor = accentColor,
                     stories = filteredStories,
+                    isLoadingStories = feedState.isLoading,
                     editionLabel = feedState.editionDateLabel,
                     isTorchOn = torchActive,
                     isPreviewMode = isPreviewMode,
@@ -271,6 +272,11 @@ class LockScreenActivity : ComponentActivity() {
                         }
                     },
                     onShareStory = ::shareStoryAfterUnlock,
+                    onRefreshStories = {
+                        lifecycleScope.launch {
+                            GlanceStoriesRepository.refreshNow(applicationContext)
+                        }
+                    },
                     onMediaKey = { keyCode ->
                         SystemStatusHelper.dispatchMediaKey(this, keyCode)
                         lifecycleScope.launch {
@@ -578,6 +584,7 @@ private fun LockScreenSurface(
     status: LockStatusSnapshot,
     accentColor: Color,
     stories: List<GlanceStory>,
+    isLoadingStories: Boolean,
     editionLabel: String,
     isTorchOn: Boolean,
     isPreviewMode: Boolean,
@@ -585,6 +592,7 @@ private fun LockScreenSurface(
     onOpenArticle: (String) -> Unit,
     onToggleLike: (String) -> Unit,
     onShareStory: (GlanceStory) -> Unit,
+    onRefreshStories: () -> Unit,
     onMediaKey: (Int) -> Unit,
     onRequestUnlock: () -> Unit
 ) {
@@ -751,20 +759,27 @@ private fun LockScreenSurface(
                             customWallpaper = customWallpaper,
                             status = status,
                             accentColor = accentColor,
-                            firstStory = stories.firstOrNull(),
-                            storyCount = stories.size,
+                            stories = stories,
+                            isLoadingStories = isLoadingStories,
+                            editionLabel = editionLabel,
                             isTorchOn = isTorchOn,
                             isPreviewMode = isPreviewMode,
+                            isLifecycleActive = isStarted,
                             chevronOffsetPx = chevronOffsetPx,
                             chargingPulse = chargingPulse,
                             pagerState = pagerState,
                             onQuickAction = onQuickAction,
                             onMediaKey = onMediaKey,
-                            onOpenStories = {
+                            onOpenArticle = onOpenArticle,
+                            onToggleLike = onToggleLike,
+                            onShareStory = onShareStory,
+                            onRefreshStories = onRefreshStories,
+                            onOpenStoryAtIndex = { storyIdx ->
+                                val targetPage = (storyIdx + 1).coerceIn(1, (totalPages - 1).coerceAtLeast(1))
                                 if (stories.isNotEmpty()) {
                                     scope.launch {
                                         pagerState.animateScrollToPage(
-                                            page = 1,
+                                            page = targetPage,
                                             animationSpec = spring(
                                                 dampingRatio = Spring.DampingRatioNoBouncy,
                                                 stiffness = Spring.StiffnessMediumLow
@@ -856,16 +871,22 @@ private fun ClockHomePage(
     customWallpaper: ImageBitmap?,
     status: LockStatusSnapshot,
     accentColor: Color,
-    firstStory: GlanceStory?,
-    storyCount: Int,
+    stories: List<GlanceStory>,
+    isLoadingStories: Boolean,
+    editionLabel: String,
     isTorchOn: Boolean,
     isPreviewMode: Boolean,
+    isLifecycleActive: Boolean,
     chevronOffsetPx: Animatable<Float, *>,
     chargingPulse: Animatable<Float, *>,
     pagerState: androidx.compose.foundation.pager.PagerState,
     onQuickAction: (QuickAction) -> Unit,
     onMediaKey: (Int) -> Unit,
-    onOpenStories: () -> Unit,
+    onOpenArticle: (String) -> Unit,
+    onToggleLike: (String) -> Unit,
+    onShareStory: (GlanceStory) -> Unit,
+    onRefreshStories: () -> Unit,
+    onOpenStoryAtIndex: (Int) -> Unit,
     onTapUnlock: () -> Unit
 ) {
     val view = LocalView.current
@@ -891,7 +912,6 @@ private fun ClockHomePage(
             modifier = Modifier
                 .fillMaxSize()
                 .windowInsetsPadding(WindowInsets.safeDrawing)
-                .padding(horizontal = 24.dp)
                 .graphicsLayer {
                     val offset = (pagerState.currentPage + pagerState.currentPageOffsetFraction)
                         .coerceIn(0f, 1f)
@@ -900,176 +920,171 @@ private fun ClockHomePage(
                 },
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Spacer(modifier = Modifier.height(22.dp))
-
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.Center
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 24.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Icon(
-                    imageVector = Icons.Rounded.Lock,
-                    contentDescription = null,
-                    tint = PearlWhite.copy(alpha = 0.85f),
-                    modifier = Modifier.size(18.dp)
-                )
-                if (isPreviewMode) {
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(
-                        text = "PREVIEW",
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            letterSpacing = 1.6.sp,
-                            color = accentColor
-                        ),
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(50))
-                            .background(Color.Black.copy(alpha = 0.35f))
-                            .border(
-                                0.75.dp,
-                                accentColor.copy(alpha = 0.55f),
-                                RoundedCornerShape(50)
-                            )
-                            .padding(horizontal = 8.dp, vertical = 3.dp)
+                Spacer(modifier = Modifier.height(18.dp))
+
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Lock,
+                        contentDescription = null,
+                        tint = PearlWhite.copy(alpha = 0.85f),
+                        modifier = Modifier.size(18.dp)
                     )
+                    if (isPreviewMode) {
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = "PREVIEW",
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                letterSpacing = 1.6.sp,
+                                color = accentColor
+                            ),
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(50))
+                                .background(Color.Black.copy(alpha = 0.35f))
+                                .border(
+                                    0.75.dp,
+                                    accentColor.copy(alpha = 0.55f),
+                                    RoundedCornerShape(50)
+                                )
+                                .padding(horizontal = 8.dp, vertical = 3.dp)
+                        )
+                    }
                 }
+
+                Spacer(modifier = Modifier.height(20.dp))
+
+                FlagshipClockSection(
+                    config = config,
+                    status = status,
+                    accentColor = accentColor,
+                    scale = 1f,
+                    chargingPulseFraction = chargingPulse.value
+                )
             }
 
-            Spacer(modifier = Modifier.height(26.dp))
-
-            FlagshipClockSection(
-                config = config,
-                status = status,
-                accentColor = accentColor,
-                scale = 1f,
-                chargingPulseFraction = chargingPulse.value
-            )
+            // Gorgeous Samsung Glance interactive story card carousel on the widget row
+            if (config.glanceStoriesEnabled) {
+                Spacer(modifier = Modifier.height(18.dp))
+                GlanceWidgetStoryCarousel(
+                    stories = stories,
+                    editionLabel = editionLabel,
+                    isLoading = isLoadingStories,
+                    likedStoryIds = config.likedStoryIds,
+                    accentColor = accentColor,
+                    isLifecycleActive = isLifecycleActive,
+                    onOpenStoryAtIndex = onOpenStoryAtIndex,
+                    onOpenArticle = onOpenArticle,
+                    onToggleLike = onToggleLike,
+                    onShareStory = onShareStory,
+                    onRefreshStories = onRefreshStories
+                )
+            }
 
             Spacer(modifier = Modifier.weight(1f))
 
-            // Live Now-Playing Media Pill
-            AnimatedVisibility(
-                visible = status.isMusicActive,
-                enter = fadeIn(tween(200)),
-                exit = fadeOut(tween(160))
-            ) {
-                NowPlayingGlassPill(
-                    accentColor = accentColor,
-                    onPlayPause = { onMediaKey(KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE) },
-                    onNextTrack = { onMediaKey(KeyEvent.KEYCODE_MEDIA_NEXT) },
-                    modifier = Modifier.padding(bottom = 14.dp)
-                )
-            }
-
-            // Real Samsung Glance teaser pill (swipe left or tap to browse stories)
-            AnimatedVisibility(
-                visible = firstStory != null && !status.isMusicActive,
-                enter = fadeIn(tween(240)),
-                exit = fadeOut(tween(160))
-            ) {
-                firstStory?.let { story ->
-                    GlanceStoryPeekPill(
-                        story = story,
-                        accentColor = accentColor,
-                        onOpenStories = onOpenStories,
-                        modifier = Modifier.padding(bottom = 18.dp)
-                    )
-                }
-            }
-
-            // Subtle story page indicator dots
-            if (storyCount > 0) {
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(5.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.padding(bottom = 12.dp)
-                ) {
-                    val dotCount = (1 + storyCount).coerceAtMost(6)
-                    for (i in 0 until dotCount) {
-                        Box(
-                            modifier = Modifier
-                                .height(4.dp)
-                                .width(if (i == 0) 14.dp else 4.dp)
-                                .clip(RoundedCornerShape(50))
-                                .background(
-                                    if (i == 0) accentColor else PearlWhite.copy(alpha = 0.35f)
-                                )
-                        )
-                    }
-                }
-            }
-
-            // Customizable Bottom Corner Quick Buttons + Swipe Hint
-            Row(
+            Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .windowInsetsPadding(WindowInsets.navigationBars)
-                    .padding(bottom = 20.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+                    .padding(horizontal = 24.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                CornerQuickActionSlot(
-                    action = config.leftQuickAction,
-                    isTorchOn = isTorchOn,
-                    accentColor = accentColor,
-                    testTag = "lock_left_quick_button",
-                    onClick = { action ->
-                        view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
-                        onQuickAction(action)
-                    }
-                )
-
-                val unlockDesc = stringResource(R.string.lock_swipe_hint)
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    modifier = Modifier
-                        .testTag("lock_swipe_unlock_hint")
-                        .semantics { contentDescription = unlockDesc }
-                        .clickable(
-                            interactionSource = remember { MutableInteractionSource() },
-                            indication = null,
-                            onClick = onTapUnlock
-                        )
-                        .padding(horizontal = 12.dp, vertical = 6.dp)
+                // Live Now-Playing Media Pill
+                AnimatedVisibility(
+                    visible = status.isMusicActive,
+                    enter = fadeIn(tween(200)),
+                    exit = fadeOut(tween(160))
                 ) {
-                    Icon(
-                        imageVector = Icons.Rounded.KeyboardArrowUp,
-                        contentDescription = null,
-                        tint = PearlWhite.copy(alpha = 0.88f),
-                        modifier = Modifier
-                            .size(24.dp)
-                            .graphicsLayer {
-                                translationY = chevronOffsetPx.value
-                            }
-                    )
-                    Text(
-                        text = stringResource(R.string.lock_swipe_hint),
-                        style = MaterialTheme.typography.labelMedium.copy(
-                            color = PearlWhite.copy(alpha = 0.85f),
-                            letterSpacing = 0.3.sp
-                        )
+                    NowPlayingGlassPill(
+                        accentColor = accentColor,
+                        onPlayPause = { onMediaKey(KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE) },
+                        onNextTrack = { onMediaKey(KeyEvent.KEYCODE_MEDIA_NEXT) },
+                        modifier = Modifier.padding(bottom = 14.dp)
                     )
                 }
 
-                CornerQuickActionSlot(
-                    action = config.rightQuickAction,
-                    isTorchOn = isTorchOn,
-                    accentColor = accentColor,
-                    testTag = "lock_right_quick_button",
-                    onClick = { action ->
-                        view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
-                        onQuickAction(action)
+                // Customizable Bottom Corner Quick Buttons + Swipe Hint
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .windowInsetsPadding(WindowInsets.navigationBars)
+                        .padding(bottom = 20.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    CornerQuickActionSlot(
+                        action = config.leftQuickAction,
+                        isTorchOn = isTorchOn,
+                        accentColor = accentColor,
+                        testTag = "lock_left_quick_button",
+                        onClick = { action ->
+                            view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+                            onQuickAction(action)
+                        }
+                    )
+
+                    val unlockDesc = stringResource(R.string.lock_swipe_hint)
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        modifier = Modifier
+                            .testTag("lock_swipe_unlock_hint")
+                            .semantics { contentDescription = unlockDesc }
+                            .clickable(
+                                interactionSource = remember { MutableInteractionSource() },
+                                indication = null,
+                                onClick = onTapUnlock
+                            )
+                            .padding(horizontal = 12.dp, vertical = 6.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.KeyboardArrowUp,
+                            contentDescription = null,
+                            tint = PearlWhite.copy(alpha = 0.88f),
+                            modifier = Modifier
+                                .size(24.dp)
+                                .graphicsLayer {
+                                    translationY = chevronOffsetPx.value
+                                }
+                        )
+                        Text(
+                            text = stringResource(R.string.lock_swipe_hint),
+                            style = MaterialTheme.typography.labelMedium.copy(
+                                color = PearlWhite.copy(alpha = 0.85f),
+                                letterSpacing = 0.3.sp
+                            )
+                        )
                     }
-                )
+
+                    CornerQuickActionSlot(
+                        action = config.rightQuickAction,
+                        isTorchOn = isTorchOn,
+                        accentColor = accentColor,
+                        testTag = "lock_right_quick_button",
+                        onClick = { action ->
+                            view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+                            onQuickAction(action)
+                        }
+                    )
+                }
             }
         }
 
-        // Signature Samsung Glance right-edge frosted handle
-        if (storyCount > 0) {
+        // Signature Samsung Glance right-edge frosted handle positioned clear of the carousel
+        if (stories.isNotEmpty()) {
             GlanceEdgeRibbonHandle(
                 accentColor = accentColor,
-                onClick = onOpenStories,
+                onClick = { onOpenStoryAtIndex(0) },
                 modifier = Modifier
-                    .align(Alignment.CenterEnd)
-                    .padding(top = 60.dp)
+                    .align(Alignment.BottomEnd)
+                    .windowInsetsPadding(WindowInsets.navigationBars)
+                    .padding(bottom = 112.dp)
             )
         }
     }

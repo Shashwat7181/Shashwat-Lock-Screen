@@ -429,7 +429,8 @@ private fun DashboardScreen(
                             customWallpaper = customWallpaper,
                             status = previewStatus,
                             accentColor = accentColor,
-                            onOpenPreview = onPreviewClick
+                            onOpenPreview = onPreviewClick,
+                            previewStory = filteredStories.firstOrNull()
                         )
                     }
                     DashboardControlsList(
@@ -607,7 +608,8 @@ private fun DashboardControlsList(
                     customWallpaper = customWallpaper,
                     status = previewStatus,
                     accentColor = accentColor,
-                    onOpenPreview = onPreviewClick
+                    onOpenPreview = onPreviewClick,
+                    previewStory = filteredStories.firstOrNull()
                 )
             }
         }
