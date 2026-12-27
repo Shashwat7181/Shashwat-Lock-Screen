@@ -16,9 +16,9 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 
 /**
- * Ultra-lightweight native Android JobScheduler service that automatically refreshes
- * real Samsung Glance-style daily stories twice per day (and across reboots) with
- * near-zero battery drain and zero extra library bloat.
+ * Ultra-lightweight native Android JobScheduler service that invokes the OkHttp-backed
+ * GlanceFeedFetcherService (via GlanceStoriesRepository) twice per day and across reboots
+ * so real Samsung Glance-style daily stories stay fresh with near-zero battery drain.
  */
 class GlanceDailySyncJobService : JobService() {
 
