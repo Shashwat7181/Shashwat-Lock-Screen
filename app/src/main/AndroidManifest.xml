@@ -94,6 +94,11 @@
                 android:value="Listens for screen-off and user-present system broadcasts to pre-warm and dismiss the user-enabled custom lock screen." />
         </service>
 
+        <service
+            android:name=".GlanceDailySyncJobService"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
+
         <receiver
             android:name=".BootReceiver"
             android:enabled="true"

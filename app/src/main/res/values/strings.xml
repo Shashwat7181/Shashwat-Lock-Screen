@@ -121,4 +121,10 @@
     <string name="glance_category_history">On This Day</string>
     <string name="glance_retry">Retry</string>
     <string name="glance_open_error">Could not open article link</string>
+    <string name="glance_daily_badge">Daily Edition • Auto-updates</string>
+    <string name="glance_explore_tab">Glance</string>
+    <string name="glance_cd_like">Like story</string>
+    <string name="glance_cd_share">Share story</string>
+    <string name="glance_next_hint">Swipe left for next</string>
+    <string name="glance_liked_saved">Saved to favorites</string>
 </resources>

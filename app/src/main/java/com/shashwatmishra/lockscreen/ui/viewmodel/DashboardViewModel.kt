@@ -59,6 +59,7 @@ class DashboardViewModel(application: Application) : AndroidViewModel(applicatio
         refreshSystemState()
         viewModelScope.launch {
             if (LockPreferences.getCurrent(ctx).glanceStoriesEnabled) {
+                com.shashwatmishra.lockscreen.GlanceDailySyncJobService.schedule(ctx)
                 GlanceStoriesRepository.refreshIfNeeded(ctx)
             }
         }
@@ -135,9 +136,12 @@ class DashboardViewModel(application: Application) : AndroidViewModel(applicatio
         val ctx = getApplication<Application>()
         LockPreferences.setGlanceStoriesEnabled(ctx, enabled)
         if (enabled) {
+            com.shashwatmishra.lockscreen.GlanceDailySyncJobService.schedule(ctx)
             viewModelScope.launch {
                 GlanceStoriesRepository.refreshIfNeeded(ctx)
             }
+        } else {
+            com.shashwatmishra.lockscreen.GlanceDailySyncJobService.cancel(ctx)
         }
     }
 

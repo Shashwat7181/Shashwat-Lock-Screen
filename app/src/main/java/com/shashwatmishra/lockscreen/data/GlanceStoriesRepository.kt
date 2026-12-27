@@ -87,7 +87,8 @@ object GlanceStoriesRepository {
                         _feedState.value = GlanceFeedState(
                             stories = parsed,
                             isLoading = false,
-                            lastUpdatedMillis = updatedAt
+                            lastUpdatedMillis = updatedAt,
+                            editionDateLabel = formatEditionLabel(updatedAt)
                         )
                         prewarmImages(appCtx, parsed)
                     }
@@ -101,9 +102,23 @@ object GlanceStoriesRepository {
         loadCacheSync(context)
         val current = _feedState.value
         if (current.isLoading) return
-        val ageMs = System.currentTimeMillis() - current.lastUpdatedMillis
-        if (!force && current.stories.isNotEmpty() && ageMs in 0..STALE_MS) return
+        val now = System.currentTimeMillis()
+        val ageMs = now - current.lastUpdatedMillis
+        val isNewDay = current.lastUpdatedMillis == 0L ||
+            dayKey(now) != dayKey(current.lastUpdatedMillis)
+        if (!force && !isNewDay && current.stories.isNotEmpty() && ageMs in 0..STALE_MS) return
         refreshNow(context)
+    }
+
+    private fun dayKey(millis: Long): String =
+        SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date(millis))
+
+    fun formatEditionLabel(millis: Long): String {
+        if (millis <= 0L) return ""
+        val timeText = SimpleDateFormat("h:mm a", Locale.getDefault()).format(Date(millis))
+        val prefix = if (dayKey(millis) == dayKey(System.currentTimeMillis())) "Today" else
+            SimpleDateFormat("d MMM", Locale.getDefault()).format(Date(millis))
+        return "$prefix, $timeText"
     }
 
     suspend fun refreshNow(context: Context) {
@@ -134,6 +149,7 @@ object GlanceStoriesRepository {
                 stories = fetched,
                 isLoading = false,
                 lastUpdatedMillis = now,
+                editionDateLabel = formatEditionLabel(now),
                 errorMessage = null
             )
             prewarmImages(appCtx, fetched)

@@ -184,8 +184,10 @@ fun GlanceStoriesStudioCard(
                     val statusText = when {
                         feedState.isLoading && feedState.stories.isEmpty() ->
                             stringResource(R.string.glance_loading)
+                        filteredStories.isNotEmpty() && feedState.editionDateLabel.isNotBlank() ->
+                            "${feedState.editionDateLabel} • Auto-updates daily"
                         filteredStories.isNotEmpty() ->
-                            "${filteredStories.size} live stories • BBC / SpaceNews / Wiki"
+                            "${filteredStories.size} live stories • Daily Edition"
                         else ->
                             stringResource(R.string.glance_empty_offline)
                     }

@@ -123,6 +123,7 @@ import com.shashwatmishra.lockscreen.model.LockStatusSnapshot
 import com.shashwatmishra.lockscreen.model.QuickAction
 import com.shashwatmishra.lockscreen.model.StoryCategory
 import com.shashwatmishra.lockscreen.ui.components.FlagshipClockSection
+import com.shashwatmishra.lockscreen.ui.components.GlanceEdgeRibbonHandle
 import com.shashwatmishra.lockscreen.ui.components.GlanceStoryFullPage
 import com.shashwatmishra.lockscreen.ui.components.GlanceStoryPeekPill
 import com.shashwatmishra.lockscreen.ui.components.LockWallpaperBackdrop
@@ -258,10 +259,18 @@ class LockScreenActivity : ComponentActivity() {
                     status = status,
                     accentColor = accentColor,
                     stories = filteredStories,
+                    editionLabel = feedState.editionDateLabel,
                     isTorchOn = torchActive,
                     isPreviewMode = isPreviewMode,
                     onQuickAction = ::executeQuickAction,
                     onOpenArticle = ::openArticleAfterUnlock,
+                    onToggleLike = { storyId ->
+                        val liked = LockPreferences.toggleLikedStory(this, storyId)
+                        if (liked) {
+                            Toast.makeText(this, getString(R.string.glance_liked_saved), Toast.LENGTH_SHORT).show()
+                        }
+                    },
+                    onShareStory = ::shareStoryAfterUnlock,
                     onMediaKey = { keyCode ->
                         SystemStatusHelper.dispatchMediaKey(this, keyCode)
                         lifecycleScope.launch {
@@ -471,6 +480,40 @@ class LockScreenActivity : ComponentActivity() {
         }
     }
 
+    private fun shareStoryAfterUnlock(story: GlanceStory) {
+        val shareIntent = Intent.createChooser(
+            Intent(Intent.ACTION_SEND).apply {
+                type = "text/plain"
+                putExtra(Intent.EXTRA_SUBJECT, story.title)
+                putExtra(Intent.EXTRA_TEXT, "${story.title}\n${story.articleUrl}")
+            },
+            getString(R.string.glance_cd_share)
+        ).apply {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        if (isPreviewMode) {
+            launchSafely(shareIntent, R.string.glance_open_error)
+            return
+        }
+        val keyguardManager = getSystemService(Context.KEYGUARD_SERVICE) as? KeyguardManager
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && keyguardManager != null && keyguardManager.isKeyguardLocked) {
+            keyguardManager.requestDismissKeyguard(
+                this,
+                object : KeyguardManager.KeyguardDismissCallback() {
+                    override fun onDismissSucceeded() {
+                        launchSafely(shareIntent, R.string.glance_open_error)
+                        finishWithoutAnimation()
+                    }
+
+                    override fun onDismissCancelled() = Unit
+                    override fun onDismissError() = Unit
+                }
+            )
+        } else {
+            launchSafely(shareIntent, R.string.glance_open_error)
+        }
+    }
+
     private fun launchSafely(intent: Intent, errorRes: Int) {
         try {
             startActivity(intent)
@@ -535,10 +578,13 @@ private fun LockScreenSurface(
     status: LockStatusSnapshot,
     accentColor: Color,
     stories: List<GlanceStory>,
+    editionLabel: String,
     isTorchOn: Boolean,
     isPreviewMode: Boolean,
     onQuickAction: (QuickAction) -> Unit,
     onOpenArticle: (String) -> Unit,
+    onToggleLike: (String) -> Unit,
+    onShareStory: (GlanceStory) -> Unit,
     onMediaKey: (Int) -> Unit,
     onRequestUnlock: () -> Unit
 ) {
@@ -746,15 +792,45 @@ private fun LockScreenSurface(
                         )
                     } else {
                         val storyIdx = (page - 1).coerceIn(0, stories.lastIndex)
+                        val story = stories[storyIdx]
                         GlanceStoryFullPage(
-                            story = stories[storyIdx],
+                            story = story,
                             storyIndex = storyIdx,
                             totalStories = stories.size,
                             pagerState = pagerState,
                             pageIndex = page,
                             compactTimeText = status.fullTimeText,
+                            compactDateText = status.dateText,
+                            editionLabel = editionLabel,
                             accentColor = accentColor,
+                            isLiked = story.id in config.likedStoryIds,
+                            isLifecycleActive = isStarted,
                             onReadFullStory = onOpenArticle,
+                            onToggleLike = onToggleLike,
+                            onShareStory = onShareStory,
+                            onStepPrev = {
+                                scope.launch {
+                                    pagerState.animateScrollToPage(
+                                        page = (page - 1).coerceAtLeast(0),
+                                        animationSpec = spring(
+                                            dampingRatio = Spring.DampingRatioNoBouncy,
+                                            stiffness = Spring.StiffnessMediumLow
+                                        )
+                                    )
+                                }
+                            },
+                            onStepNext = {
+                                val next = if (page + 1 < totalPages) page + 1 else 0
+                                scope.launch {
+                                    pagerState.animateScrollToPage(
+                                        page = next,
+                                        animationSpec = spring(
+                                            dampingRatio = Spring.DampingRatioNoBouncy,
+                                            stiffness = Spring.StiffnessMediumLow
+                                        )
+                                    )
+                                }
+                            },
                             onReturnToClock = {
                                 scope.launch {
                                     pagerState.animateScrollToPage(
@@ -984,6 +1060,17 @@ private fun ClockHomePage(
                     }
                 )
             }
+        }
+
+        // Signature Samsung Glance right-edge frosted handle
+        if (storyCount > 0) {
+            GlanceEdgeRibbonHandle(
+                accentColor = accentColor,
+                onClick = onOpenStories,
+                modifier = Modifier
+                    .align(Alignment.CenterEnd)
+                    .padding(top = 60.dp)
+            )
         }
     }
 }

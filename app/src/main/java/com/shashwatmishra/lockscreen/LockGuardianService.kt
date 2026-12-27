@@ -35,6 +35,9 @@ class LockGuardianService : Service() {
         WallpaperCache.warmUp(applicationContext)
         LockPreferences.ensureInitialized(applicationContext)
         GlanceStoriesRepository.loadCacheSync(applicationContext)
+        if (LockPreferences.getCurrent(applicationContext).glanceStoriesEnabled) {
+            GlanceDailySyncJobService.schedule(applicationContext)
+        }
         registerScreenReceiver()
         _isRunning.value = true
     }

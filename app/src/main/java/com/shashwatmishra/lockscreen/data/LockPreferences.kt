@@ -35,6 +35,7 @@ object LockPreferences {
     private const val KEY_ACTIVE_WP_INDEX = "active_wallpaper_index"
     private const val KEY_GLANCE_ENABLED = "glance_stories_enabled"
     private const val KEY_GLANCE_CATEGORY = "glance_story_category"
+    private const val KEY_LIKED_STORIES = "glance_liked_story_ids"
 
     const val MIN_FRACTION = 0f
     const val MAX_FRACTION = 0.70f
@@ -207,6 +208,23 @@ object LockPreferences {
         }
     }
 
+    fun toggleLikedStory(context: Context, storyId: String): Boolean {
+        var isNowLiked = false
+        update(context) { sp, c ->
+            val next = c.likedStoryIds.toMutableSet()
+            isNowLiked = if (storyId in next) {
+                next.remove(storyId)
+                false
+            } else {
+                next.add(storyId)
+                true
+            }
+            sp.edit().putStringSet(KEY_LIKED_STORIES, next).apply()
+            c.copy(likedStoryIds = next)
+        }
+        return isNowLiked
+    }
+
     private inline fun update(
         context: Context,
         transform: (SharedPreferences, LockScreenConfig) -> LockScreenConfig
@@ -245,7 +263,8 @@ object LockPreferences {
             glanceStoriesEnabled = sp.getBoolean(KEY_GLANCE_ENABLED, true),
             glanceStoryCategory = StoryCategory.fromId(
                 sp.getString(KEY_GLANCE_CATEGORY, StoryCategory.ALL.id)
-            )
+            ),
+            likedStoryIds = sp.getStringSet(KEY_LIKED_STORIES, emptySet())?.toSet() ?: emptySet()
         )
     }
 }

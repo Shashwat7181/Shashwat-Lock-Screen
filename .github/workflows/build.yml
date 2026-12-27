@@ -1,16 +1,20 @@
 # Developed & Coded by Shashwat Mishra
-name: Build Release APK - Shashwat Lock Screen
+name: Build & Release APK - Shashwat Lock Screen
+
+permissions:
+  contents: write
 
 on:
   push:
     branches: [ main, master ]
+    tags: [ 'v*' ]
   pull_request:
     branches: [ main, master ]
   workflow_dispatch:
 
 jobs:
   build:
-    name: Assemble Shashwat Lock Screen Release APK
+    name: Assemble & Publish Shashwat Lock Screen Release APK
     runs-on: ubuntu-latest
 
     steps:
@@ -30,6 +34,8 @@ jobs:
       - name: Prepare release signing keystore
         env:
           SIGNING_KEY_BASE64: ${{ secrets.SIGNING_KEY_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.STORE_PASSWORD || 'shashwat_ci_store' }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD || 'shashwat_ci_store' }}
         run: |
           if [ -n "$SIGNING_KEY_BASE64" ]; then
             echo "$SIGNING_KEY_BASE64" | base64 --decode > "${{ github.workspace }}/my-upload-key.jks"
@@ -40,8 +46,8 @@ jobs:
               -keyalg RSA \
               -keysize 2048 \
               -validity 3650 \
-              -storepass "${STORE_PASSWORD:-shashwat_ci_store}" \
-              -keypass "${KEY_PASSWORD:-shashwat_ci_store}" \
+              -storepass "$STORE_PASSWORD" \
+              -keypass "$KEY_PASSWORD" \
               -dname "CN=Shashwat Mishra, OU=Mobile, O=Shashwat Lock Screen, C=IN"
           fi
 
@@ -58,3 +64,20 @@ jobs:
           name: Shashwat-Lock-Screen-v1.0-Pro-release
           path: app/build/outputs/apk/release/app-release.apk
           retention-days: 30
+
+      - name: Publish GitHub Release with app-release.apk
+        if: github.event_name != 'pull_request'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || format('v1.0-pro-build-{0}', github.run_number) }}
+          name: Shashwat Lock Screen v1.0 Pro
+          make_latest: 'true'
+          generate_release_notes: true
+          files: app/build/outputs/apk/release/app-release.apk
+          body: |
+            **Shashwat Lock Screen (v1.0 Pro)** — Developed & Coded by **Shashwat Mishra**
+
+            Download `app-release.apk` below to install on your Android device.
+            - Daily auto-updating live Glance stories (BBC World News, Spaceflight News, Wikipedia Featured)
+            - Authentic Samsung Glance lock screen experience with auto-advancing stories, likes, share, and edge ribbon
+            - Ultra-smooth 60/120fps animations with zero-lag pre-warming & direct system PIN/Fingerprint unlock

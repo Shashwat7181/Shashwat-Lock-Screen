@@ -5,6 +5,7 @@
 -keep class com.shashwatmishra.lockscreen.MainActivity { *; }
 -keep class com.shashwatmishra.lockscreen.LockScreenActivity { *; }
 -keep class com.shashwatmishra.lockscreen.LockGuardianService { *; }
+-keep class com.shashwatmishra.lockscreen.GlanceDailySyncJobService { *; }
 -keep class com.shashwatmishra.lockscreen.ScreenStateReceiver { *; }
 -keep class com.shashwatmishra.lockscreen.BootReceiver { *; }
 

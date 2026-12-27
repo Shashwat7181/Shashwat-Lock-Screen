@@ -94,6 +94,7 @@ data class GlanceFeedState(
     val stories: List<GlanceStory> = emptyList(),
     val isLoading: Boolean = false,
     val lastUpdatedMillis: Long = 0L,
+    val editionDateLabel: String = "",
     val errorMessage: String? = null
 )
 
@@ -115,7 +116,8 @@ data class LockScreenConfig(
     val rightQuickAction: QuickAction = QuickAction.CAMERA,
     val activeWallpaperIndex: Int = 0,
     val glanceStoriesEnabled: Boolean = true,
-    val glanceStoryCategory: StoryCategory = StoryCategory.ALL
+    val glanceStoryCategory: StoryCategory = StoryCategory.ALL,
+    val likedStoryIds: Set<String> = emptySet()
 )
 
 @Immutable
