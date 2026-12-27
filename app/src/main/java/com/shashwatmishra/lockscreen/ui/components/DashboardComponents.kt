@@ -59,7 +59,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.shashwatmishra.lockscreen.R
-import com.shashwatmishra.lockscreen.model.GlanceStory
 import com.shashwatmishra.lockscreen.model.LockScreenConfig
 import com.shashwatmishra.lockscreen.model.LockStatusSnapshot
 import com.shashwatmishra.lockscreen.model.QuickAction
@@ -285,8 +284,7 @@ fun InteractiveMiniPhonePreview(
     status: LockStatusSnapshot,
     accentColor: Color,
     onOpenPreview: () -> Unit,
-    modifier: Modifier = Modifier,
-    previewStory: GlanceStory? = null
+    modifier: Modifier = Modifier
 ) {
     val previewCd = stringResource(R.string.lock_cd_preview_phone)
     Column(
@@ -367,14 +365,6 @@ fun InteractiveMiniPhonePreview(
                         chargingPulseFraction = 0.7f,
                         forceShowChargingPreview = status.isCharging
                     )
-
-                    if (config.glanceStoriesEnabled) {
-                        Spacer(modifier = Modifier.height(10.dp))
-                        MiniGlanceWidgetCard(
-                            story = previewStory,
-                            accentColor = accentColor
-                        )
-                    }
 
                     Spacer(modifier = Modifier.weight(1f))
 
@@ -597,6 +587,49 @@ fun PermissionSetupCard(
                         style = MaterialTheme.typography.labelLarge
                     )
                 }
+            }
+        }
+    }
+}
+
+@Composable
+fun OemWakeHintCard(
+    accentColor: Color,
+    onOpenAppInfo: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        modifier = modifier
+            .fillMaxWidth()
+            .border(1.dp, accentColor.copy(alpha = 0.25f), RoundedCornerShape(18.dp)),
+        color = ObsidianSurfaceElevated,
+        shape = RoundedCornerShape(18.dp)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Text(
+                text = stringResource(R.string.perm_oem_wake_hint),
+                style = MaterialTheme.typography.bodySmall,
+                color = SlateMist,
+                modifier = Modifier.weight(1f)
+            )
+            androidx.compose.material3.TextButton(
+                onClick = onOpenAppInfo,
+                modifier = Modifier
+                    .height(48.dp)
+                    .testTag("open_app_info_button")
+            ) {
+                Text(
+                    text = stringResource(R.string.action_app_info),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = accentColor,
+                    maxLines = 1
+                )
             }
         }
     }

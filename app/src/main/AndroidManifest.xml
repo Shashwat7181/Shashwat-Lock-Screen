@@ -78,8 +78,10 @@
             android:excludeFromRecents="true"
             android:exported="false"
             android:launchMode="singleInstance"
+            android:resumeWhilePausing="true"
             android:showOnLockScreen="true"
             android:showWhenLocked="true"
+            android:stateNotNeeded="true"
             android:taskAffinity=""
             android:theme="@style/Theme.ShashwatLockScreen.Lock"
             android:turnScreenOn="true" />

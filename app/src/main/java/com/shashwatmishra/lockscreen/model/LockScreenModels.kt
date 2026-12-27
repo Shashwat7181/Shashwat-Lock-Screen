@@ -66,14 +66,19 @@ enum class StoryCategory(
     @StringRes val labelRes: Int
 ) {
     ALL("all", R.string.glance_category_all),
-    WORLD_NEWS("world_news", R.string.glance_category_news),
+    TECH("tech", R.string.glance_category_tech),
+    NEWS("news", R.string.glance_category_news),
+    SPORTS("sports", R.string.glance_category_sports),
+    ENTERTAINMENT("entertainment", R.string.glance_category_entertainment),
     SCIENCE("science", R.string.glance_category_science),
     TRENDING("trending", R.string.glance_category_trending),
     HISTORY("history", R.string.glance_category_history);
 
     companion object {
-        fun fromId(raw: String?): StoryCategory =
-            entries.firstOrNull { it.id == raw } ?: ALL
+        fun fromId(raw: String?): StoryCategory = when (raw) {
+            "world_news" -> NEWS
+            else -> entries.firstOrNull { it.id == raw } ?: ALL
+        }
     }
 }
 

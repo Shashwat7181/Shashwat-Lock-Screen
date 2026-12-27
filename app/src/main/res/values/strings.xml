@@ -108,14 +108,19 @@
 
     <string name="section_glance">Glance Lock Stories (Live)</string>
     <string name="glance_toggle_title">Samsung-style Glance Stories</string>
-    <string name="glance_toggle_desc">Swipe left on lock screen for real live news, science &amp; history stories</string>
+    <string name="glance_toggle_desc">Daily live Tech, News, Sports &amp; Entertainment headlines on your lock screen</string>
     <string name="glance_refresh">Refresh Live</string>
     <string name="glance_read_story">Read Full Story</string>
     <string name="glance_swipe_hint">Stories</string>
     <string name="glance_empty_offline">Connect to the internet to load real live Glance stories.</string>
     <string name="glance_loading">Fetching live stories…</string>
+    <string name="glance_filter_title">Headline Category</string>
+    <string name="glance_filter_desc">Choose which daily stories appear on your lock screen</string>
     <string name="glance_category_all">All</string>
-    <string name="glance_category_news">World News</string>
+    <string name="glance_category_tech">Tech</string>
+    <string name="glance_category_news">News</string>
+    <string name="glance_category_sports">Sports</string>
+    <string name="glance_category_entertainment">Entertainment</string>
     <string name="glance_category_science">Science</string>
     <string name="glance_category_trending">Trending</string>
     <string name="glance_category_history">On This Day</string>
@@ -127,10 +132,6 @@
     <string name="glance_cd_share">Share story</string>
     <string name="glance_next_hint">Swipe left for next</string>
     <string name="glance_liked_saved">Saved to favorites</string>
-    <string name="glance_carousel_title">GLANCE</string>
-    <string name="glance_carousel_read">Read Story</string>
-    <string name="glance_cd_refresh">Refresh daily Glance stories</string>
-    <string name="glance_cd_open_article">Open full article</string>
-    <string name="glance_carousel_empty_title">Daily stories unavailable</string>
-    <string name="glance_carousel_empty_desc">Connect to refresh live headlines</string>
+    <string name="perm_oem_wake_hint">Tip: Allow Autostart &amp; Show on Lock Screen in App Info so your custom lock screen appears instantly before the OEM wallpaper.</string>
+    <string name="action_app_info">App Info</string>
 </resources>

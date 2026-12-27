@@ -102,6 +102,7 @@ import com.shashwatmishra.lockscreen.ui.components.GlanceStoriesStudioCard
 import com.shashwatmishra.lockscreen.ui.components.InteractiveMiniPhonePreview
 import com.shashwatmishra.lockscreen.ui.components.LockWidgetsConfigCard
 import com.shashwatmishra.lockscreen.ui.components.MasterEnableCard
+import com.shashwatmishra.lockscreen.ui.components.OemWakeHintCard
 import com.shashwatmishra.lockscreen.ui.components.PermissionSetupCard
 import com.shashwatmishra.lockscreen.ui.components.SectionHeader
 import com.shashwatmishra.lockscreen.ui.components.WallpaperSlideshowStudioCard
@@ -234,6 +235,7 @@ class MainActivity : ComponentActivity() {
                     onPreviewClick = { LockScreenActivity.launchPreview(context) },
                     onRequestOverlay = { openOverlayPermissionSettings() },
                     onRequestBattery = { openBatteryUnrestrictedSettings() },
+                    onOpenAppInfo = { openAppInfoSettings() },
                     onAddPhotos = {
                         multiPhotoPickerLauncher.launch(
                             PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
@@ -312,6 +314,14 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    private fun openAppInfoSettings() {
+        val intent = Intent(
+            Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+            Uri.parse("package:$packageName")
+        )
+        runCatching { startActivity(intent) }
+    }
+
     private fun openStoryUrl(url: String) {
         val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
         runCatching { startActivity(intent) }.onFailure {
@@ -356,6 +366,7 @@ private fun DashboardScreen(
     onPreviewClick: () -> Unit,
     onRequestOverlay: () -> Unit,
     onRequestBattery: () -> Unit,
+    onOpenAppInfo: () -> Unit,
     onAddPhotos: () -> Unit,
     onSelectWallpaperIndex: (Int) -> Unit,
     onRemoveWallpaper: (String) -> Unit,
@@ -429,8 +440,7 @@ private fun DashboardScreen(
                             customWallpaper = customWallpaper,
                             status = previewStatus,
                             accentColor = accentColor,
-                            onOpenPreview = onPreviewClick,
-                            previewStory = filteredStories.firstOrNull()
+                            onOpenPreview = onPreviewClick
                         )
                     }
                     DashboardControlsList(
@@ -451,6 +461,7 @@ private fun DashboardScreen(
                         onPreviewClick = onPreviewClick,
                         onRequestOverlay = onRequestOverlay,
                         onRequestBattery = onRequestBattery,
+                        onOpenAppInfo = onOpenAppInfo,
                         onAddPhotos = onAddPhotos,
                         onSelectWallpaperIndex = onSelectWallpaperIndex,
                         onRemoveWallpaper = onRemoveWallpaper,
@@ -504,6 +515,7 @@ private fun DashboardScreen(
                         onPreviewClick = onPreviewClick,
                         onRequestOverlay = onRequestOverlay,
                         onRequestBattery = onRequestBattery,
+                        onOpenAppInfo = onOpenAppInfo,
                         onAddPhotos = onAddPhotos,
                         onSelectWallpaperIndex = onSelectWallpaperIndex,
                         onRemoveWallpaper = onRemoveWallpaper,
@@ -551,6 +563,7 @@ private fun DashboardControlsList(
     onPreviewClick: () -> Unit,
     onRequestOverlay: () -> Unit,
     onRequestBattery: () -> Unit,
+    onOpenAppInfo: () -> Unit,
     onAddPhotos: () -> Unit,
     onSelectWallpaperIndex: (Int) -> Unit,
     onRemoveWallpaper: (String) -> Unit,
@@ -608,8 +621,7 @@ private fun DashboardControlsList(
                     customWallpaper = customWallpaper,
                     status = previewStatus,
                     accentColor = accentColor,
-                    onOpenPreview = onPreviewClick,
-                    previewStory = filteredStories.firstOrNull()
+                    onOpenPreview = onPreviewClick
                 )
             }
         }
@@ -639,6 +651,10 @@ private fun DashboardControlsList(
                     accentColor = accentColor,
                     testTag = "permission_battery_card",
                     onRequest = onRequestBattery
+                )
+                OemWakeHintCard(
+                    accentColor = accentColor,
+                    onOpenAppInfo = onOpenAppInfo
                 )
             }
         }

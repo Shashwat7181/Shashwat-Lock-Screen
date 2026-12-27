@@ -656,7 +656,10 @@ fun GlanceStoryPeekPill(
 
 fun categoryAccentColor(category: StoryCategory, defaultAccent: Color): Color =
     when (category) {
-        StoryCategory.WORLD_NEWS -> GlacierCyan
+        StoryCategory.TECH -> Color(0xFF38BDF8)
+        StoryCategory.NEWS -> GlacierCyan
+        StoryCategory.SPORTS -> Color(0xFFFB923C)
+        StoryCategory.ENTERTAINMENT -> Color(0xFFE879F9)
         StoryCategory.SCIENCE -> EmeraldGranted
         StoryCategory.TRENDING -> AmberTorch
         StoryCategory.HISTORY -> Color(0xFFF9A8D4)

@@ -23,7 +23,14 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.CloudOff
+import androidx.compose.material.icons.rounded.HistoryEdu
+import androidx.compose.material.icons.rounded.Memory
+import androidx.compose.material.icons.rounded.Movie
+import androidx.compose.material.icons.rounded.Public
 import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Science
+import androidx.compose.material.icons.rounded.SportsSoccer
+import androidx.compose.material.icons.rounded.TrendingUp
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -43,6 +50,8 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -138,7 +147,20 @@ fun GlanceStoriesStudioCard(
                 HorizontalDivider(color = ObsidianBorder.copy(alpha = 0.55f))
                 Spacer(modifier = Modifier.height(12.dp))
 
-                // Category filter chips
+                // Category filter header & icon-rich chips (Tech, News, Sports, Entertainment, etc.)
+                Text(
+                    text = stringResource(R.string.glance_filter_title),
+                    style = MaterialTheme.typography.titleSmall,
+                    color = PearlWhite
+                )
+                Spacer(modifier = Modifier.height(2.dp))
+                Text(
+                    text = stringResource(R.string.glance_filter_desc),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = SlateMist
+                )
+                Spacer(modifier = Modifier.height(10.dp))
+
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -148,10 +170,22 @@ fun GlanceStoriesStudioCard(
                     StoryCategory.entries.forEach { category ->
                         val isSelected = category == selectedCategory
                         val tint = categoryAccentColor(category, accentColor)
-                        Box(
+                        val label = stringResource(category.labelRes)
+                        val icon = when (category) {
+                            StoryCategory.ALL -> Icons.Rounded.AutoAwesome
+                            StoryCategory.TECH -> Icons.Rounded.Memory
+                            StoryCategory.NEWS -> Icons.Rounded.Public
+                            StoryCategory.SPORTS -> Icons.Rounded.SportsSoccer
+                            StoryCategory.ENTERTAINMENT -> Icons.Rounded.Movie
+                            StoryCategory.SCIENCE -> Icons.Rounded.Science
+                            StoryCategory.TRENDING -> Icons.Rounded.TrendingUp
+                            StoryCategory.HISTORY -> Icons.Rounded.HistoryEdu
+                        }
+                        Row(
                             modifier = Modifier
                                 .height(48.dp)
                                 .testTag("glance_category_${category.id}")
+                                .semantics { contentDescription = label }
                                 .clip(RoundedCornerShape(14.dp))
                                 .background(if (isSelected) tint.copy(alpha = 0.22f) else ObsidianSurfaceHigh)
                                 .border(
@@ -161,10 +195,17 @@ fun GlanceStoriesStudioCard(
                                 )
                                 .clickable { onSelectCategory(category) }
                                 .padding(horizontal = 14.dp),
-                            contentAlignment = Alignment.Center
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
+                            Icon(
+                                imageVector = icon,
+                                contentDescription = null,
+                                tint = if (isSelected) tint else SlateMist,
+                                modifier = Modifier.size(16.dp)
+                            )
                             Text(
-                                text = stringResource(category.labelRes),
+                                text = label,
                                 style = MaterialTheme.typography.labelLarge,
                                 color = if (isSelected) PearlWhite else SlateMist,
                                 maxLines = 1

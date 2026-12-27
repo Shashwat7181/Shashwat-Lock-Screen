@@ -146,7 +146,15 @@ class DashboardViewModel(application: Application) : AndroidViewModel(applicatio
     }
 
     fun setGlanceStoryCategory(category: StoryCategory) {
-        LockPreferences.setGlanceStoryCategory(getApplication(), category)
+        val ctx = getApplication<Application>()
+        LockPreferences.setGlanceStoryCategory(ctx, category)
+        val hasMatches = category == StoryCategory.ALL ||
+            GlanceStoriesRepository.feedState.value.stories.any { it.category == category }
+        if (!hasMatches) {
+            viewModelScope.launch {
+                GlanceStoriesRepository.refreshNow(ctx)
+            }
+        }
     }
 
     fun refreshGlanceStories() {

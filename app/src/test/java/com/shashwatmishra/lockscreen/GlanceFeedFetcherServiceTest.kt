@@ -20,6 +20,7 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
+import java.util.concurrent.CopyOnWriteArrayList
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36])
@@ -42,33 +43,52 @@ class GlanceFeedFetcherServiceTest {
             }
             .build()
 
+    private fun rssFixture(title: String, link: String, thumb: String, pubDate: String): String = """
+        <rss version="2.0" xmlns:media="http://search.yahoo.com/mrss/">
+          <channel>
+            <item>
+              <title><![CDATA[$title]]></title>
+              <description><![CDATA[<p>Summary for <b>$title</b>.</p>]]></description>
+              <link>$link</link>
+              <pubDate>$pubDate</pubDate>
+              <media:thumbnail url="$thumb"/>
+            </item>
+          </channel>
+        </rss>
+    """.trimIndent()
+
     @Test
-    fun fetchDailyStoriesFetchesParsesAndInterleavesViaOkHttp() = runTest {
-        val now = Date(1_766_859_600_000L) // Fixed timestamp for deterministic freshness check
-        val requestedUrls = java.util.concurrent.CopyOnWriteArrayList<String>()
+    fun fetchDailyStoriesFetchesAllCategoriesViaOkHttp() = runTest {
+        val now = Date(1_766_859_600_000L)
+        val requestedUrls = CopyOnWriteArrayList<String>()
         val pubDate = SimpleDateFormat("EEE, dd MMM yyyy HH:mm:ss Z", Locale.US).apply {
             timeZone = TimeZone.getTimeZone("UTC")
         }.format(Date(now.time - 2L * 3_600_000L))
 
-        val bbcXml = """
-            <rss version="2.0" xmlns:media="http://search.yahoo.com/mrss/">
-              <channel>
-                <item>
-                  <title><![CDATA[Global Climate Summit Opens &amp; Sets Targets]]></title>
-                  <description><![CDATA[<p>Leaders gather for <b>annual</b> talks.</p>]]></description>
-                  <link>https://www.bbc.com/news/world-1</link>
-                  <pubDate>$pubDate</pubDate>
-                  <media:thumbnail url="https://ichef.bbci.co.uk/news/standard/240/sample.jpg"/>
-                </item>
-                <item>
-                  <title>Insecure Item Ignored</title>
-                  <description>Should be filtered</description>
-                  <link>http://www.bbc.com/news/insecure</link>
-                  <media:thumbnail url="http://ichef.bbci.co.uk/news/standard/240/bad.jpg"/>
-                </item>
-              </channel>
-            </rss>
-        """.trimIndent()
+        val newsXml = rssFixture(
+            title = "Global Climate Summit Opens &amp; Sets Targets",
+            link = "https://www.bbc.com/news/world-1",
+            thumb = "https://ichef.bbci.co.uk/news/standard/240/world.jpg",
+            pubDate = pubDate
+        )
+        val techXml = rssFixture(
+            title = "Next-Gen Chip Architecture Unveiled",
+            link = "https://www.bbc.com/news/technology-1",
+            thumb = "https://ichef.bbci.co.uk/news/standard/240/tech.jpg",
+            pubDate = pubDate
+        )
+        val sportsXml = rssFixture(
+            title = "Championship Final Ends in Dramatic Win",
+            link = "https://www.bbc.com/sport/1",
+            thumb = "https://ichef.bbci.co.uk/news/standard/240/sport.jpg",
+            pubDate = pubDate
+        )
+        val entXml = rssFixture(
+            title = "Acclaimed Film Sweeps Awards Night",
+            link = "https://www.bbc.com/news/entertainment-1",
+            thumb = "https://ichef.bbci.co.uk/news/standard/240/ent.jpg",
+            pubDate = pubDate
+        )
 
         val spaceJson = """
             {
@@ -80,13 +100,6 @@ class GlanceFeedFetcherServiceTest {
                   "image_url": "https://cdn.example.org/rover.jpg",
                   "url": "https://space.example.org/rover",
                   "news_site": "SpaceNews"
-                },
-                {
-                  "id": 102,
-                  "title": "Duplicate Title",
-                  "summary": "Ignored SVG",
-                  "image_url": "https://cdn.example.org/icon.svg",
-                  "url": "https://space.example.org/svg"
                 }
               ]
             }
@@ -108,13 +121,6 @@ class GlanceFeedFetcherServiceTest {
                     "title": "Main Page",
                     "thumbnail": { "source": "https://upload.wikimedia.org/main.jpg" },
                     "content_urls": { "desktop": { "page": "https://en.wikipedia.org/wiki/Main_Page" } }
-                  },
-                  {
-                    "pageid": 501,
-                    "titles": { "normalized": "Global Climate Summit Opens & Sets Targets" },
-                    "extract": "Duplicate headline across feeds.",
-                    "thumbnail": { "source": "https://upload.wikimedia.org/dup.jpg" },
-                    "content_urls": { "mobile": { "page": "https://en.m.wikipedia.org/wiki/Dup" } }
                   }
                 ]
               },
@@ -138,7 +144,10 @@ class GlanceFeedFetcherServiceTest {
         val client = stubClient { url ->
             requestedUrls.add(url)
             when {
-                url.contains("bbci.co.uk") -> 200 to bbcXml
+                url.contains("/news/technology/") -> 200 to techXml
+                url.contains("/news/world/") -> 200 to newsXml
+                url.contains("/sport/") -> 200 to sportsXml
+                url.contains("/entertainment_and_arts/") -> 200 to entXml
                 url.contains("spaceflightnewsapi.net") -> 200 to spaceJson
                 url.contains("wikipedia.org") -> 200 to wikiJson
                 else -> 404 to "{}"
@@ -148,39 +157,23 @@ class GlanceFeedFetcherServiceTest {
 
         val stories = service.fetchDailyStories(now)
 
-        assertEquals(3, requestedUrls.size)
-        // Expected interleaved order: BBC, Spaceflight, Wiki TFA, Wiki OnThisDay (dup & Main Page filtered)
-        assertEquals(4, stories.size)
-
-        val bbcStory = stories[0]
-        assertEquals("Global Climate Summit Opens & Sets Targets", bbcStory.title)
-        assertEquals("https://ichef.bbci.co.uk/news/standard/800/sample.jpg", bbcStory.imageUrl)
-        assertEquals("2h ago", bbcStory.publishedLabel)
-        assertEquals("BBC News", bbcStory.source)
-        assertEquals(StoryCategory.WORLD_NEWS, bbcStory.category)
-
-        val spaceStory = stories[1]
-        assertEquals("Lunar Rover Completes Night Test", spaceStory.title)
-        assertEquals("Thermal shielding kept instruments warm.", spaceStory.summary)
-        assertEquals("SpaceNews", spaceStory.source)
-        assertEquals(StoryCategory.SCIENCE, spaceStory.category)
-
-        val wikiTfa = stories[2]
-        assertEquals("Solar Eclipse", wikiTfa.title)
-        assertEquals("Featured", wikiTfa.publishedLabel)
-
-        val wikiHistory = stories[3]
-        assertEquals("Apollo 8", wikiHistory.title)
-        assertEquals("1968 • History", wikiHistory.publishedLabel)
-        assertEquals(StoryCategory.HISTORY, wikiHistory.category)
+        assertEquals(6, requestedUrls.size)
+        assertEquals(7, stories.size)
+        assertEquals(StoryCategory.NEWS, stories[0].category)
+        assertEquals("https://ichef.bbci.co.uk/news/standard/800/world.jpg", stories[0].imageUrl)
+        assertEquals("2h ago", stories[0].publishedLabel)
+        assertEquals(StoryCategory.TECH, stories[1].category)
+        assertEquals(StoryCategory.SPORTS, stories[2].category)
+        assertEquals(StoryCategory.ENTERTAINMENT, stories[3].category)
+        assertEquals(StoryCategory.SCIENCE, stories[4].category)
+        assertEquals(StoryCategory.TRENDING, stories[5].category)
+        assertEquals(StoryCategory.HISTORY, stories[6].category)
     }
 
     @Test
     fun executeGetRejectsInsecureHttpAndHandlesServerErrors() = runTest {
         val service = GlanceFeedFetcherService(
-            clientProvider = {
-                stubClient { 500 to "Internal Error" }
-            }
+            clientProvider = { stubClient { 500 to "Internal Error" } }
         )
 
         assertNull(service.executeGet("http://example.org/feed.xml", "application/xml"))

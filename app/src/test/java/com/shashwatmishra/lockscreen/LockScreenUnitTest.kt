@@ -33,6 +33,10 @@ class LockScreenUnitTest {
         StoryCategory.entries.forEach { category ->
             assertEquals(category, StoryCategory.fromId(category.id))
         }
+        assertEquals(StoryCategory.NEWS, StoryCategory.fromId("world_news"))
+        assertEquals(StoryCategory.TECH, StoryCategory.fromId("tech"))
+        assertEquals(StoryCategory.SPORTS, StoryCategory.fromId("sports"))
+        assertEquals(StoryCategory.ENTERTAINMENT, StoryCategory.fromId("entertainment"))
         assertEquals(StoryCategory.ALL, StoryCategory.fromId("invalid"))
     }
 

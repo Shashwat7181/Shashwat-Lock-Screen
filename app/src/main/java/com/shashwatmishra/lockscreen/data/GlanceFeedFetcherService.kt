@@ -52,32 +52,72 @@ class GlanceFeedFetcherService(
     suspend fun fetchDailyStories(now: Date = Date()): List<GlanceStory> =
         withContext(Dispatchers.IO) {
             coroutineScope {
-                val bbcDeferred = async { fetchSafely { fetchBbcWorldRss(now.time) } }
+                val techDeferred = async { fetchSafely { fetchBbcTechRss(now.time) } }
+                val newsDeferred = async { fetchSafely { fetchBbcWorldRss(now.time) } }
+                val sportsDeferred = async { fetchSafely { fetchBbcSportsRss(now.time) } }
+                val entertainmentDeferred = async { fetchSafely { fetchBbcEntertainmentRss(now.time) } }
                 val spaceDeferred = async { fetchSafely { fetchSpaceflightNews() } }
                 val wikiDeferred = async { fetchSafely { fetchWikipediaFeatured(now) } }
 
-                val bbc = bbcDeferred.await()
+                val tech = techDeferred.await()
+                val news = newsDeferred.await()
+                val sports = sportsDeferred.await()
+                val entertainment = entertainmentDeferred.await()
                 val space = spaceDeferred.await()
                 val wiki = wikiDeferred.await()
 
                 interleaveAndDeduplicate(
-                    buckets = listOf(bbc, space, wiki),
+                    buckets = listOf(news, tech, sports, entertainment, space, wiki),
                     limit = maxStories
                 )
             }
         }
 
     suspend fun fetchBbcWorldRss(nowMillis: Long = System.currentTimeMillis()): List<GlanceStory> {
-        val xml = executeGet(
-            url = BBC_WORLD_RSS_URL,
-            accept = ACCEPT_RSS
-        ) ?: return emptyList()
+        val xml = executeGet(url = BBC_WORLD_RSS_URL, accept = ACCEPT_RSS) ?: return emptyList()
         return parseRssXml(
             xml = xml,
             source = "BBC News",
-            category = StoryCategory.WORLD_NEWS,
-            defaultLabel = "World",
-            nowMillis = nowMillis
+            category = StoryCategory.NEWS,
+            defaultLabel = "News",
+            nowMillis = nowMillis,
+            maxItems = MAX_ITEMS_PER_RSS_FEED
+        )
+    }
+
+    suspend fun fetchBbcTechRss(nowMillis: Long = System.currentTimeMillis()): List<GlanceStory> {
+        val xml = executeGet(url = BBC_TECH_RSS_URL, accept = ACCEPT_RSS) ?: return emptyList()
+        return parseRssXml(
+            xml = xml,
+            source = "BBC Tech",
+            category = StoryCategory.TECH,
+            defaultLabel = "Tech",
+            nowMillis = nowMillis,
+            maxItems = MAX_ITEMS_PER_RSS_FEED
+        )
+    }
+
+    suspend fun fetchBbcSportsRss(nowMillis: Long = System.currentTimeMillis()): List<GlanceStory> {
+        val xml = executeGet(url = BBC_SPORTS_RSS_URL, accept = ACCEPT_RSS) ?: return emptyList()
+        return parseRssXml(
+            xml = xml,
+            source = "BBC Sport",
+            category = StoryCategory.SPORTS,
+            defaultLabel = "Sports",
+            nowMillis = nowMillis,
+            maxItems = MAX_ITEMS_PER_RSS_FEED
+        )
+    }
+
+    suspend fun fetchBbcEntertainmentRss(nowMillis: Long = System.currentTimeMillis()): List<GlanceStory> {
+        val xml = executeGet(url = BBC_ENTERTAINMENT_RSS_URL, accept = ACCEPT_RSS) ?: return emptyList()
+        return parseRssXml(
+            xml = xml,
+            source = "BBC Culture",
+            category = StoryCategory.ENTERTAINMENT,
+            defaultLabel = "Culture",
+            nowMillis = nowMillis,
+            maxItems = MAX_ITEMS_PER_RSS_FEED
         )
     }
 
@@ -287,7 +327,7 @@ class GlanceFeedFetcherService(
                     val article = links.optJSONObject(j) ?: continue
                     val parsed = parseWikiArticle(
                         obj = article,
-                        category = StoryCategory.WORLD_NEWS,
+                        category = StoryCategory.NEWS,
                         label = "In The News",
                         overrideSummary = storyText.takeIf { it.isNotBlank() }
                     )
@@ -487,7 +527,10 @@ class GlanceFeedFetcherService(
 
     companion object {
         const val BBC_WORLD_RSS_URL = "https://feeds.bbci.co.uk/news/world/rss.xml"
-        const val SPACEFLIGHT_NEWS_API_URL = "https://api.spaceflightnewsapi.net/v4/articles/?limit=8"
+        const val BBC_TECH_RSS_URL = "https://feeds.bbci.co.uk/news/technology/rss.xml"
+        const val BBC_SPORTS_RSS_URL = "https://feeds.bbci.co.uk/sport/rss.xml"
+        const val BBC_ENTERTAINMENT_RSS_URL = "https://feeds.bbci.co.uk/news/entertainment_and_arts/rss.xml"
+        const val SPACEFLIGHT_NEWS_API_URL = "https://api.spaceflightnewsapi.net/v4/articles/?limit=6"
         const val WIKIPEDIA_FEATURED_BASE_URL = "https://en.wikipedia.org/api/rest_v1/feed/featured"
 
         private const val ACCEPT_RSS = "application/rss+xml, application/xml, text/xml"
@@ -496,7 +539,8 @@ class GlanceFeedFetcherService(
         private const val HTTP_CACHE_DIR = "glance_http_cache"
         private const val HTTP_CACHE_MAX_BYTES = 4L * 1024L * 1024L // 4 MB
         private const val MAX_RESPONSE_BYTES = 2L * 1024L * 1024L // 2 MB cap per feed
-        const val DEFAULT_MAX_STORIES = 20
+        private const val MAX_ITEMS_PER_RSS_FEED = 5
+        const val DEFAULT_MAX_STORIES = 28
 
         private val userAgentInterceptor = Interceptor { chain ->
             val request = chain.request().newBuilder()

@@ -75,6 +75,7 @@ class LockGuardianService : Service() {
         val receiver = ScreenStateReceiver()
         val filter = IntentFilter().apply {
             addAction(Intent.ACTION_SCREEN_OFF)
+            addAction(Intent.ACTION_SCREEN_ON)
             addAction(Intent.ACTION_USER_PRESENT)
             priority = IntentFilter.SYSTEM_HIGH_PRIORITY
         }
